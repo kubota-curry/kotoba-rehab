@@ -2,15 +2,6 @@
 
 PCのブラウザですぐに使える、毎日の言語トレーニング用Webアプリです。
 
-## 起動方法
-
-ターミナルで以下のコマンドを実行し、ブラウザ（Chrome / Edge 推奨）で `http://localhost:8080` を開いてください。
-
-```bash
-cd /home/akami/.gemini/antigravity/scratch/kotoba-rehab
-./start.sh
-```
-
 > 音声入力（マイク機能）を使う場合は、`http://localhost:8080` のようにローカルサーバー経由で開くと安定して動作します。
 
 ## 主な機能
