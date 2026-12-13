@@ -1,6 +1,6 @@
 // 漢字を読む（音読トレーニング）画面
 
-import { getAllKanji, addRecord } from '../storage.js';
+import { getAllKanji, getCustomKanji, addCustomKanji, deleteCustomKanji, addRecord } from '../storage.js';
 import {
   checkAnswerMatch,
   createSpeechController,
@@ -8,13 +8,14 @@ import {
   speakText,
 } from '../speech.js';
 
-const LEVELS = [
-  { id: 'all', label: 'すべて（80問）' },
-  { id: 'place', label: '地名（25問）' },
-  { id: 'person', label: '人名・よく見る苗字（25問）' },
-  { id: 'basic', label: '日常語・初級（10問）' },
-  { id: 'medium', label: '日常語・中級（10問）' },
-  { id: 'advanced', label: '日常語・上級（10問）' },
+const LEVEL_DEFS = [
+  { id: 'all', baseLabel: 'すべて' },
+  { id: 'custom', baseLabel: '自分で追加した漢字のみ' },
+  { id: 'place', baseLabel: '地名' },
+  { id: 'person', baseLabel: '人名・よく見る苗字' },
+  { id: 'basic', baseLabel: '日常語・初級' },
+  { id: 'medium', baseLabel: '日常語・中級' },
+  { id: 'advanced', baseLabel: '日常語・上級' },
 ];
 
 const LEVEL_BADGE_MAP = {
@@ -24,6 +25,12 @@ const LEVEL_BADGE_MAP = {
   medium: '中級',
   advanced: '上級',
 };
+
+function getFilteredKanji(all, levelId) {
+  if (levelId === 'all') return all;
+  if (levelId === 'custom') return all.filter((k) => k.isCustom);
+  return all.filter((k) => k.level === levelId);
+}
 
 export function renderKanji(container, { navigate, showToast }) {
   let selectedLevel = 'all';
@@ -46,7 +53,11 @@ export function renderKanji(container, { navigate, showToast }) {
 
   function startSet() {
     const all = getAllKanji();
-    const filtered = selectedLevel === 'all' ? all : all.filter((k) => k.level === selectedLevel);
+    const filtered = getFilteredKanji(all, selectedLevel);
+    if (filtered.length === 0) {
+      showToast('このジャンルにはまだ問題がありません。下のフォームから追加してみてください。');
+      return;
+    }
     questions = [...filtered].sort(() => Math.random() - 0.5).slice(0, Math.min(setCount, filtered.length));
     currentIdx = 0;
     hintLevel = 0;
@@ -68,11 +79,11 @@ export function renderKanji(container, { navigate, showToast }) {
       phase = 'finished';
       const correctCount = results.filter((r) => r.correct).length;
       const noHintCount = results.filter((r) => r.correct && !r.usedHint).length;
-      const levelObj = LEVELS.find((l) => l.id === selectedLevel);
+      const levelObj = LEVEL_DEFS.find((l) => l.id === selectedLevel);
       addRecord({
         type: 'kanji',
         level: selectedLevel,
-        levelLabel: levelObj ? levelObj.label : 'すべて',
+        levelLabel: levelObj ? levelObj.baseLabel : 'すべて',
         totalCount: results.length,
         correctCount,
         noHintCount,
@@ -89,6 +100,9 @@ export function renderKanji(container, { navigate, showToast }) {
   }
 
   function renderReady() {
+    const allKanji = getAllKanji();
+    const customKanji = getCustomKanji();
+
     container.innerHTML = `
       <section class="card">
         <h1 class="section-title">✍️ 漢字を読む</h1>
@@ -99,9 +113,12 @@ export function renderKanji(container, { navigate, showToast }) {
 
         <div class="grid-2" style="max-width:580px; margin:18px 0;">
           <div>
-            <label for="kanji-level" style="display:block; font-weight:700; margin-bottom:6px;">難易度</label>
+            <label for="kanji-level" style="display:block; font-weight:700; margin-bottom:6px;">ジャンル・難易度</label>
             <select id="kanji-level" class="select-box">
-              ${LEVELS.map((l) => `<option value="${l.id}" ${l.id === selectedLevel ? 'selected' : ''}>${l.label}</option>`).join('')}
+              ${LEVEL_DEFS.map((l) => {
+                const cnt = getFilteredKanji(allKanji, l.id).length;
+                return `<option value="${l.id}" ${l.id === selectedLevel ? 'selected' : ''}>${l.baseLabel}（${cnt}問）</option>`;
+              }).join('')}
             </select>
           </div>
           <div>
@@ -114,6 +131,63 @@ export function renderKanji(container, { navigate, showToast }) {
         </div>
 
         <button id="btn-start-kanji" class="btn btn-primary btn-lg" type="button">▶ トレーニングを始める</button>
+
+        <details class="details-box" style="margin-top:22px;">
+          <summary>自分の漢字問題を追加する（現在 全${allKanji.length}問 / マイ漢字 ${customKanji.length}問）</summary>
+          <form id="custom-kanji-form" style="margin-top:14px; display:grid; gap:12px;">
+            <div class="grid-2">
+              <div>
+                <label for="ck-kanji" style="display:block; font-weight:700; margin-bottom:4px;">漢字（必須）</label>
+                <input id="ck-kanji" class="input-text" type="text" placeholder="例：斑鳩、河合、醍醐" required />
+              </div>
+              <div>
+                <label for="ck-reading" style="display:block; font-weight:700; margin-bottom:4px;">読み方・ひらがな（必須）</label>
+                <input id="ck-reading" class="input-text" type="text" placeholder="例：いかるが（複数ある場合は「、」区切り）" required />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="ck-level" style="display:block; font-weight:700; margin-bottom:4px;">ジャンル</label>
+                <select id="ck-level" class="select-box">
+                  <option value="place">地名</option>
+                  <option value="person">人名・苗字</option>
+                  <option value="basic">日常語・初級</option>
+                  <option value="medium">日常語・中級</option>
+                  <option value="advanced">日常語・上級</option>
+                </select>
+              </div>
+              <div>
+                <label for="ck-hint" style="display:block; font-weight:700; margin-bottom:4px;">ヒント文（任意）</label>
+                <input id="ck-hint" class="input-text" type="text" placeholder="例：法隆寺がある奈良県の町" />
+              </div>
+            </div>
+            <div>
+              <button class="btn btn-primary btn-sm" type="submit">＋ マイ漢字として追加</button>
+            </div>
+          </form>
+
+          ${
+            customKanji.length > 0
+              ? `
+            <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+              <div style="font-weight:700; margin-bottom:8px;">追加済みのマイ漢字（${customKanji.length}問）</div>
+              <div class="word-chips" style="margin-top:0;">
+                ${customKanji
+                  .map(
+                    (k) => `
+                  <span class="word-chip">
+                    <span>${escapeHtml(k.kanji)}（${escapeHtml(k.reading)}）</span>
+                    <button class="word-chip-del" data-del-kanji="${k.id}" type="button" title="削除">×</button>
+                  </span>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `
+              : ''
+          }
+        </details>
       </section>
     `;
 
@@ -124,6 +198,27 @@ export function renderKanji(container, { navigate, showToast }) {
       setCount = Number(e.target.value);
     });
     container.querySelector('#btn-start-kanji').addEventListener('click', startSet);
+
+    container.querySelector('#custom-kanji-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const kanji = container.querySelector('#ck-kanji').value.trim();
+      const reading = container.querySelector('#ck-reading').value.trim();
+      const level = container.querySelector('#ck-level').value;
+      const hint = container.querySelector('#ck-hint').value.trim();
+      if (!kanji || !reading) return;
+
+      addCustomKanji({ kanji, reading, level, hint });
+      showToast(`「${kanji}（${reading}）」を追加しました！`);
+      renderReady();
+    });
+
+    container.querySelectorAll('[data-del-kanji]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        deleteCustomKanji(btn.dataset.delKanji);
+        showToast('マイ漢字を削除しました');
+        renderReady();
+      });
+    });
   }
 
   function renderPlaying() {
