@@ -214,7 +214,9 @@ export function renderTopic(container, { navigate, showToast }, params = {}) {
         <div class="topic-banner">
           <div class="topic-banner-label">今回のお題</div>
           <div class="topic-banner-title">「${escapeHtml(currentTopic.title)}」</div>
-          <p class="muted" style="margin: 4px 0 10px;">${escapeHtml(currentTopic.hint)}</p>
+          <div id="topic-ready-hint" class="hint-box" style="display:none; margin: 10px auto 12px;">
+            ${escapeHtml(currentTopic.hint)}
+          </div>
           ${
             pastForTopic.length > 0
               ? `<span class="badge">過去 ${pastForTopic.length}回実施 ・ 最高 ${bestForTopic}個</span>`
@@ -223,6 +225,7 @@ export function renderTopic(container, { navigate, showToast }, params = {}) {
           <div class="btn-row" style="justify-content:center; margin-top:14px;">
             <button id="btn-next-topic" class="btn btn-secondary" type="button">🎲 別のお題にする</button>
             <button id="btn-speak-topic" class="btn btn-secondary" type="button">🔊 お題を聞く</button>
+            <button id="btn-toggle-topic-hint" class="btn btn-secondary" type="button">💡 例を見る</button>
           </div>
         </div>
 
@@ -282,6 +285,14 @@ export function renderTopic(container, { navigate, showToast }, params = {}) {
 
     container.querySelector('#btn-speak-topic').addEventListener('click', () => {
       speakText(`お題は、${currentTopic.title}、です。`, { force: true });
+    });
+
+    const readyHintEl = container.querySelector('#topic-ready-hint');
+    const toggleReadyHintBtn = container.querySelector('#btn-toggle-topic-hint');
+    toggleReadyHintBtn.addEventListener('click', () => {
+      const isHidden = readyHintEl.style.display === 'none';
+      readyHintEl.style.display = isHidden ? 'block' : 'none';
+      toggleReadyHintBtn.textContent = isHidden ? '💡 例を隠す' : '💡 例を見る';
     });
 
     container.querySelector('#category-select').addEventListener('change', (e) => {

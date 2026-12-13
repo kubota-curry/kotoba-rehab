@@ -14,13 +14,18 @@ export function renderHome(container, { navigate }) {
         <div>
           <span class="badge">今日のおすすめお題（自動提案）</span>
           <h1 class="hero-topic-title">「${escapeHtml(todayTopic.title)}」</h1>
-          <p class="muted" style="margin: 0 0 14px;">${escapeHtml(todayTopic.hint)}</p>
-          <div class="btn-row">
+          <p id="daily-topic-hint" class="hint-box" style="display:none; margin: 8px 0 14px; text-align:left;">
+            ${escapeHtml(todayTopic.hint)}
+          </p>
+          <div class="btn-row" style="margin-top: 12px;">
             <button id="start-daily-topic" class="btn btn-primary btn-lg" type="button">
               ▶ このお題で1分チャレンジを始める
             </button>
             <button id="speak-daily-topic" class="btn btn-secondary" type="button">
               🔊 お題を聞く
+            </button>
+            <button id="toggle-daily-hint" class="btn btn-secondary" type="button">
+              💡 例を見る
             </button>
           </div>
         </div>
@@ -123,6 +128,14 @@ export function renderHome(container, { navigate }) {
 
   container.querySelector('#speak-daily-topic').addEventListener('click', () => {
     speakText(`今日のお題は、${todayTopic.title}、です。`, { force: true });
+  });
+
+  const hintEl = container.querySelector('#daily-topic-hint');
+  const toggleHintBtn = container.querySelector('#toggle-daily-hint');
+  toggleHintBtn.addEventListener('click', () => {
+    const isHidden = hintEl.style.display === 'none';
+    hintEl.style.display = isHidden ? 'block' : 'none';
+    toggleHintBtn.textContent = isHidden ? '💡 例を隠す' : '💡 例を見る';
   });
 
   container.querySelector('#go-history').addEventListener('click', () => {
