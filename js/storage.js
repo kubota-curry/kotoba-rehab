@@ -6,6 +6,7 @@ const KEYS = {
   RECORDS: 'kotoba_rehab_records_v1',
   CUSTOM_TOPICS: 'kotoba_rehab_custom_topics_v1',
   CUSTOM_PICTURES: 'kotoba_rehab_custom_pictures_v1',
+  CUSTOM_KANJI: 'kotoba_rehab_custom_kanji_v1',
   SETTINGS: 'kotoba_rehab_settings_v1',
 };
 
@@ -119,8 +120,40 @@ export function addCustomPicture({ imageDataUrl, answer, readings, hint }) {
   return item;
 }
 
+// --- カスタム漢字問題 ---
+export function getCustomKanji() {
+  return safeParse(KEYS.CUSTOM_KANJI, []);
+}
+
 export function getAllKanji() {
-  return DEFAULT_KANJI;
+  return [...getCustomKanji(), ...DEFAULT_KANJI];
+}
+
+export function addCustomKanji({ kanji, reading, level = 'basic', hint = '' }) {
+  const list = getCustomKanji();
+  const cleanKanji = kanji.trim();
+  const readingList = reading
+    .split(/[、,・\s　]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const mainReading = readingList[0] || '';
+  const item = {
+    id: `k-custom-${Date.now()}`,
+    kanji: cleanKanji,
+    reading: mainReading,
+    readings: [...new Set([...readingList, cleanKanji])],
+    level,
+    hint: hint.trim() || '自分で追加した漢字です',
+    isCustom: true,
+  };
+  list.unshift(item);
+  localStorage.setItem(KEYS.CUSTOM_KANJI, JSON.stringify(list));
+  return item;
+}
+
+export function deleteCustomKanji(id) {
+  const list = getCustomKanji().filter((k) => k.id !== id);
+  localStorage.setItem(KEYS.CUSTOM_KANJI, JSON.stringify(list));
 }
 
 // --- 設定 ---
@@ -220,6 +253,7 @@ export function exportBackupJSON() {
     records: getRecords(),
     customTopics: getCustomTopics(),
     customPictures: getCustomPictures(),
+    customKanji: getCustomKanji(),
     settings: getSettings(),
   };
   return JSON.stringify(payload, null, 2);
@@ -236,6 +270,9 @@ export function importBackupJSON(jsonText) {
   }
   if (Array.isArray(data.customPictures)) {
     localStorage.setItem(KEYS.CUSTOM_PICTURES, JSON.stringify(data.customPictures));
+  }
+  if (Array.isArray(data.customKanji)) {
+    localStorage.setItem(KEYS.CUSTOM_KANJI, JSON.stringify(data.customKanji));
   }
   if (data.settings) {
     localStorage.setItem(KEYS.SETTINGS, JSON.stringify(data.settings));
