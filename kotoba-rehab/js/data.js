@@ -12,7 +12,6 @@ export const TOPIC_CATEGORIES = [
 
 export const DEFAULT_TOPICS = [
   // 定番・知識（これまでの取り組み＋明確なお題）
-  { id: 't-nara-city', title: '奈良県内の市町村名', category: 'classic', hint: '例：奈良市、上牧町、王寺町、大和郡山市、天理市、香芝市' },
   { id: 't-prefecture', title: '日本の都道府県名', category: 'classic', hint: '例：奈良県、東京都、北海道、大阪府、京都府、愛知県' },
   { id: 't-country', title: '国名', category: 'classic', hint: '例：日本、アメリカ、イギリス、イタリア、インド、中国、韓国' },
   { id: 't-famous-city', title: '有名都市', category: 'classic', hint: '例：東京、大阪、神戸、名古屋、札幌、ニューヨーク' },
